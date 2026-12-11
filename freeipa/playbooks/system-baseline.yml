@@ -1,0 +1,73 @@
+---
+- name: Configure firewalld, chrony and sysctl baseline on Rocky Linux
+  hosts: ipaserver
+  become: true
+  vars:
+    allowed_firewall_services:
+      - ssh
+      - dns
+      - kerberos
+      - kpasswd
+      - freeipa-ldap
+      - freeipa-ldaps
+      - http
+      - https
+    ntp_servers:
+      - 0.pool.ntp.org
+      - 1.pool.ntp.org
+      - 2.pool.ntp.org
+    swappiness_value: 10
+
+  tasks:
+    - name: Ensure firewalld is installed and running
+      ansible.builtin.dnf:
+        name: firewalld
+        state: present
+
+    - name: Start and enable firewalld
+      ansible.builtin.systemd:
+        name: firewalld
+        state: started
+        enabled: true
+
+    - name: Allow required services in default firewalld zone
+      ansible.posix.firewalld:
+        service: "{{ item }}"
+        permanent: true
+        immediate: true
+        state: enabled
+      loop: "{{ allowed_firewall_services }}"
+
+    - name: Ensure chrony is installed
+      ansible.builtin.dnf:
+        name: chrony
+        state: present
+
+    - name: Configure NTP servers in /etc/chrony.conf
+      ansible.builtin.lineinfile:
+        path: /etc/chrony.conf
+        regexp: '^pool '
+        line: "pool {{ item }} iburst"
+        state: present
+      loop: "{{ ntp_servers }}"
+      notify: Restart chronyd
+
+    - name: Start and enable chronyd
+      ansible.builtin.systemd:
+        name: chronyd
+        state: started
+        enabled: true
+
+    - name: Set vm.swappiness via sysctl
+      ansible.posix.sysctl:
+        name: vm.swappiness
+        value: "{{ swappiness_value }}"
+        sysctl_file: /etc/sysctl.d/99-lab-tuning.conf
+        state: present
+        reload: true
+
+  handlers:
+    - name: Restart chronyd
+      ansible.builtin.systemd:
+        name: chronyd
+        state: restarted
