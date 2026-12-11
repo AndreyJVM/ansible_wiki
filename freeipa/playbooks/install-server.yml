@@ -1,0 +1,8 @@
+---
+- name: Install FreeIPA server
+  hosts: ipaserver
+  vars_files:
+    - ../group_vars/vault.yml
+    - ../group_vars/all.yml
+  roles:
+    - role: freeipa.ansible_freeipa.ipaserver
