@@ -9,3 +9,6 @@ freeipa/group_vars/vault.yml
 __pycache__/
 *.pyc
 .vault_pass
+
+.idea
+skills/*
