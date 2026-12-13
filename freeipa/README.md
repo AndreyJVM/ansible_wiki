@@ -98,6 +98,36 @@ ansible-playbook -i inventory/hosts.ini --ask-vault-pass playbooks/install-serve
 
 > Если для `sudo` также требуется пароль, используйте `--ask-vault-pass --ask-become-pass`.
 
+## Проверка system baseline с Molecule
+
+Для теста нужны VirtualBox, Vagrant 2.4.9 или новее и Python с `venv`. Включённый в репозиторий Vagrant 2.4.7 не поддерживает VirtualBox 7.2. Скачайте Vagrant 2.4.9 с сайта HashiCorp, проверьте контрольную сумму и установите его в домашний каталог:
+
+```shell
+mkdir -p "$HOME/.local/bin"
+curl -fsSLo /tmp/vagrant_2.4.9_linux_amd64.zip https://releases.hashicorp.com/vagrant/2.4.9/vagrant_2.4.9_linux_amd64.zip
+curl -fsSLo /tmp/vagrant_2.4.9_SHA256SUMS https://releases.hashicorp.com/vagrant/2.4.9/vagrant_2.4.9_SHA256SUMS
+grep ' vagrant_2.4.9_linux_amd64.zip$' /tmp/vagrant_2.4.9_SHA256SUMS | (cd /tmp && sha256sum -c -)
+unzip -p /tmp/vagrant_2.4.9_linux_amd64.zip vagrant > "$HOME/.local/bin/vagrant"
+chmod 0755 "$HOME/.local/bin/vagrant"
+export PATH="$HOME/.local/bin:$PATH"
+export APPIMAGE_EXTRACT_AND_RUN=1
+vagrant --version
+```
+
+Создайте отдельное Python-окружение и установите в него Ansible, Molecule и Vagrant-драйвер. Molecule установит коллекцию `ansible.posix` из `molecule/default/collections.yml` при запуске теста:
+
+```shell
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install ansible-core molecule "molecule-plugins[vagrant]"
+```
+
+Запустите тест из каталога `freeipa/`. Molecule создаст временную Rocky Linux 9 VM, применит baseline, проверит его состояние и удалит VM:
+
+```shell
+VAGRANT_DEFAULT_PROVIDER=virtualbox molecule test
+```
+
 ## Проверка после установки
 
 1. На сервере FreeIPA проверьте получение билета Kerberos и информацию об администраторе:

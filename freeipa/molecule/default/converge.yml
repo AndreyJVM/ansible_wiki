@@ -1,0 +1,3 @@
+---
+- name: Apply system baseline
+  ansible.builtin.import_playbook: ../../playbooks/system-baseline.yml

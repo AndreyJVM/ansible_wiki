@@ -48,7 +48,7 @@
     - name: Configure NTP servers in /etc/chrony.conf
       ansible.builtin.lineinfile:
         path: /etc/chrony.conf
-        regexp: '^pool '
+        regexp: "^pool {{ item | regex_escape }}\\s"
         line: "pool {{ item }} iburst"
         state: present
       loop: "{{ ntp_servers }}"

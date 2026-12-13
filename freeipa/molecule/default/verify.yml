@@ -1,0 +1,87 @@
+---
+- name: Verify system baseline
+  hosts: ipaserver
+  become: true
+  gather_facts: true
+  vars:
+    expected_firewall_services:
+      - ssh
+      - dns
+      - kerberos
+      - kpasswd
+      - freeipa-ldap
+      - freeipa-ldaps
+      - http
+      - https
+    expected_ntp_servers:
+      - 0.pool.ntp.org
+      - 1.pool.ntp.org
+      - 2.pool.ntp.org
+  tasks:
+    - name: Gather installed package facts
+      ansible.builtin.package_facts:
+        manager: auto
+
+    - name: Check baseline packages are installed
+      ansible.builtin.assert:
+        that:
+          - "'firewalld' in ansible_facts.packages"
+          - "'chrony' in ansible_facts.packages"
+          - "'python3-pip' in ansible_facts.packages"
+
+    - name: Gather service facts
+      ansible.builtin.service_facts:
+
+    - name: Check baseline services are running and enabled
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.services['firewalld.service'].state == 'running'
+          - ansible_facts.services['firewalld.service'].status == 'enabled'
+          - ansible_facts.services['chronyd.service'].state == 'running'
+          - ansible_facts.services['chronyd.service'].status == 'enabled'
+
+    - name: Read active firewalld services
+      ansible.builtin.command: firewall-cmd --list-services
+      register: active_firewall_services
+      changed_when: false
+
+    - name: Check required firewalld services are active
+      ansible.builtin.assert:
+        that: item in active_firewall_services.stdout.split()
+      loop: "{{ expected_firewall_services }}"
+
+    - name: Read permanent firewalld services
+      ansible.builtin.command: firewall-cmd --permanent --list-services
+      register: permanent_firewall_services
+      changed_when: false
+
+    - name: Check required firewalld services are permanent
+      ansible.builtin.assert:
+        that: item in permanent_firewall_services.stdout.split()
+      loop: "{{ expected_firewall_services }}"
+
+    - name: Read configured chrony pool lines
+      ansible.builtin.command: grep -E '^pool ' /etc/chrony.conf
+      register: chrony_pools
+      changed_when: false
+
+    - name: Check every configured NTP server is present
+      ansible.builtin.assert:
+        that: ("pool " ~ item ~ " iburst") in chrony_pools.stdout_lines
+      loop: "{{ expected_ntp_servers }}"
+
+    - name: Read current vm.swappiness
+      ansible.builtin.command: sysctl -n vm.swappiness
+      register: current_swappiness
+      changed_when: false
+
+    - name: Read persistent vm.swappiness setting
+      ansible.builtin.command: cat /etc/sysctl.d/99-lab-tuning.conf
+      register: persistent_swappiness
+      changed_when: false
+
+    - name: Check vm.swappiness is set persistently and at runtime
+      ansible.builtin.assert:
+        that:
+          - current_swappiness.stdout | int == 10
+          - "'vm.swappiness=10' in persistent_swappiness.stdout_lines"
