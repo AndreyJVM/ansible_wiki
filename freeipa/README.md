@@ -8,7 +8,7 @@
 - `inventory/hosts.ini` — список целевых серверов в группе `[ipaserver]`.
 - `group_vars/all.yml` — общие переменные развёртывания (домен, realm, DNS-форвардеры и т. д.).
 - `group_vars/vault.yml` — зашифрованные пароли администратора FreeIPA и Directory Manager.
-- `playbooks/prepare.yml` — базовая подготовка Rocky Linux (установка/запуск `chrony`, `python3-pip`, открытие портов в `firewalld`).
+- `playbooks/system-baseline.yml` — подготовка Rocky Linux (установка и настройка `chrony`, `python3-pip`, `firewalld`, настройка времени и `vm.swappiness`).
 - `playbooks/install-server.yml` — установка и настройка FreeIPA-сервера ролью `freeipa.ansible_freeipa.ipaserver`.
 
 ## Предварительные требования
@@ -80,10 +80,10 @@ ipadm_password: "StrongDirectoryManagerPassword"
 
 ### 5. Подготовьте целевой сервер
 
-Запустите плейбук `playbooks/prepare.yml`. Он установит `chrony` и `python3-pip`, включит службу `chronyd` и откроет в `firewalld` порты FreeIPA (`freeipa-ldap`, `freeipa-ldaps`, `dns`, `kerberos`, `kpasswd`, `http`, `https`):
+Запустите плейбук `playbooks/system-baseline.yml`. Он установит `chrony` и `python3-pip`, настроит и включит службу `chronyd`, откроет в `firewalld` порты FreeIPA (`freeipa-ldap`, `freeipa-ldaps`, `dns`, `kerberos`, `kpasswd`, `http`, `https`) и настроит базовый параметр `vm.swappiness`:
 
 ```shell
-ansible-playbook -i inventory/hosts.ini playbooks/prepare.yml
+ansible-playbook -i inventory/hosts.ini playbooks/system-baseline.yml
 ```
 
 > Если для `sudo` на удалённом сервере требуется пароль, добавьте флаг `--ask-become-pass` (`-K`).

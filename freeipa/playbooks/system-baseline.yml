@@ -38,9 +38,11 @@
         state: enabled
       loop: "{{ allowed_firewall_services }}"
 
-    - name: Ensure chrony is installed
+    - name: Ensure FreeIPA baseline packages are installed
       ansible.builtin.dnf:
-        name: chrony
+        name:
+          - chrony
+          - python3-pip
         state: present
 
     - name: Configure NTP servers in /etc/chrony.conf
