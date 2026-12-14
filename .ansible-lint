@@ -1,0 +1,8 @@
+---
+# Ignore empty scaffolds, encrypted values, and the unconfigured role metadata template.
+exclude_paths:
+  - ansible/group_var/all.yml
+  - ansible/inventory/hosts.yml
+  - ansible/playbooks/site.yml
+  - ansible/roles/docker/meta/main.yml
+  - freeipa/group_vars/vault.yml

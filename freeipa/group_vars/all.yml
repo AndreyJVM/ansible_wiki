@@ -8,4 +8,4 @@ ipaserver_forwarders:
   - 1.1.1.1
   - 8.8.8.8
 ipaserver_no_ntp: false
-ansible_become: yes
+ansible_become: true

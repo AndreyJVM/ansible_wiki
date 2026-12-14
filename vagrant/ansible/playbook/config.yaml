@@ -3,65 +3,62 @@
   hosts: cluster
   tasks:
     - name: Docker installation
+      become: true
+
       block:
         - name: Add universal repo
-          apt_repository:
+          ansible.builtin.apt_repository:
             repo: "deb http://archive.ubuntu.com/ubuntu/ {{ ansible_distribution_release }} universe"
             state: present
 
         - name: Install additional packages
-          apt:
+          ansible.builtin.apt:
             name:
               - apt-transport-https
               - ca-certificates
               - curl
               - gnupg
               - lsb-release
-            update-cache: yes
+            update_cache: true
             cache_valid_time: 86400
-            
+
         - name: Create directory for APT keys
-          file:
+          ansible.builtin.file:
             path: /etc/apt/keyrings/
             state: directory
-            mode: 0755
+            mode: "0755"
 
         - name: Download Docker repo key
-          get_url:
+          ansible.builtin.get_url:
             url: https://download.docker.com/linux/ubuntu/gpg
             dest: /etc/apt/keyrings/docker.asc
-        
-        - name: Set permissions on Docker repo key
-          file:
-            path: /etc/apt/keyrings/docker.asc
             mode: "0644"
 
         - name: Add Docker repo
-          apt_repository:
+          ansible.builtin.apt_repository:
             repo: >
               deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu {{ ansible_distribution_release }} stable
             state: present
-            update-cache: yes
+            update_cache: true
             filename: docker
 
         - name: Install Docker-ce
-          apt:
+          ansible.builtin.apt:
             pkg:
               - docker-ce
               - docker-ce-cli
               - containerd.io
               - docker-buildx-plugin
               - docker-compose-plugin
-            update-cache: yes
+            update_cache: true
             cache_valid_time: 86400
 
         - name: Docker restarted
-          service:
+          ansible.builtin.service:
             name: docker
             state: restarted
-            enabled: yes
-      become: yes
-      
+            enabled: true
+
     # - name: Install Docker-compose
     #   block:
     #     - name: Get latest Docker-compose version
@@ -69,7 +66,7 @@
     #         url: https://api.github.com/repos/docker/compose/releases/latest
     #         body_format: json
     #       register: page
-
+    #
     #     - name: Install Docker-compose
     #       get_url:
     #         url: "https://github.com/docker/compose/releases/download/{{ page.json.tag_name }}/docker-compose-Linux-x86_64"
@@ -78,15 +75,16 @@
     #   become: yes
 
     - name: Finish installation
+      become: true
+
       block:
         - name: Add user in Docker group
-          user:
-            name: "{{ansible_user}}"
+          ansible.builtin.user:
+            name: "{{ ansible_user }}"
             groups: docker
-            append: yes
+            append: true
 
         - name: Reboot
-          reboot:
-      become: yes
+          ansible.builtin.reboot:
 
 # ansible-playbook -i demo-server config.yml -K

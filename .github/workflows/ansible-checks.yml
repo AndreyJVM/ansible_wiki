@@ -1,0 +1,89 @@
+name: Ansible checks
+
+on:
+  pull_request:
+    paths:
+      - "ansible/**"
+      - "freeipa/**"
+      - "vagrant/ansible/**"
+      - ".ansible-lint"
+      - ".github/workflows/ansible-checks.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "ansible/**"
+      - "freeipa/**"
+      - "vagrant/ansible/**"
+      - ".ansible-lint"
+      - ".github/workflows/ansible-checks.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      ANSIBLE_ROLES_PATH: ${{ github.workspace }}/ansible/roles
+      ANSIBLE_VAULT_PASSWORD_FILE: ${{ runner.temp }}/ansible-vault-password
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Ansible and ansible-lint
+        run: |
+          python -m pip install ansible-core ansible-lint
+          ansible-galaxy collection install ansible.posix freeipa.ansible_freeipa
+
+      - name: Create temporary Vault for syntax checks
+        run: |
+          printf '%s\n' 'ci-only-vault-password' > "$ANSIBLE_VAULT_PASSWORD_FILE"
+          cat > "$RUNNER_TEMP/ci-vault.yml" <<'EOF'
+          ---
+          ipaadmin_password: ci-validation-only
+          ipadm_password: ci-validation-only
+          EOF
+          ansible-vault encrypt \
+            --vault-password-file "$ANSIBLE_VAULT_PASSWORD_FILE" \
+            --output "$GITHUB_WORKSPACE/freeipa/group_vars/vault.yml" \
+            "$RUNNER_TEMP/ci-vault.yml"
+
+      - name: Check playbook syntax
+        run: |
+          ansible-playbook --syntax-check \
+            -i ansible/inventory/production.yml \
+            ansible/playbooks/01-step-server.yml
+          ansible-playbook --syntax-check \
+            -i ansible/roles/docker/tests/inventory \
+            ansible/roles/docker/tests/test.yml
+          ansible-playbook --syntax-check \
+            -i freeipa/inventory/hosts.ini \
+            freeipa/playbooks/system-baseline.yml
+          ansible-playbook --syntax-check \
+            -i freeipa/inventory/hosts.ini \
+            freeipa/playbooks/install-server.yml
+          ansible-playbook --syntax-check \
+            -i freeipa/inventory/hosts.ini \
+            freeipa/molecule/default/converge.yml
+          ansible-playbook --syntax-check \
+            -i freeipa/inventory/hosts.ini \
+            freeipa/molecule/default/verify.yml
+          ansible-playbook --syntax-check \
+            -i vagrant/ansible/inventory/cluster.ini \
+            vagrant/ansible/playbook/config.yaml
+
+      - name: Run ansible-lint
+        run: ansible-lint --offline

@@ -1,15 +1,16 @@
-- name: base install server
+---
+- name: Base install server
   hosts: my_server
-  become: yes
+  become: true
 
   tasks:
-    - name: apt update cache
-      apt:
-        update_cache: yes
+    - name: Apt update cache
+      ansible.builtin.apt:
+        update_cache: true
         cache_valid_time: 3600
 
     - name: Install base package
-      apt:
+      ansible.builtin.apt:
         name: "{{ packages }}"
         state: present
       vars:
