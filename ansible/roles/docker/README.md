@@ -1,38 +1,50 @@
-Role Name
-=========
+# Docker role
 
-A brief description of the role goes here.
+Installs Docker Engine from Docker's official APT repository and enables the
+Docker service on Debian and Ubuntu hosts.
 
-Requirements
-------------
+## Requirements
 
-Any pre-requisites that may not be covered by Ansible itself or the role should be mentioned here. For instance, if the role uses the EC2 module, it may be a good idea to mention in this section that the boto package is required.
+- Ansible running on a Debian or Ubuntu target.
+- The target has a supported CPU architecture and internet access.
+- The play that includes this role uses privilege escalation (`become: true`).
 
-Role Variables
---------------
+## Role variables
 
-A description of the settable variables for this role should go here, including any variables that are in defaults/main.yml, vars/main.yml, and any variables that can/should be set via parameters to the role. Any variables that are read from other roles and/or the global scope (ie. hostvars, group vars, etc.) should be mentioned here as well.
+| Variable | Default | Description |
+| --- | --- | --- |
+| `docker_packages` | Docker Engine, CLI, containerd, Buildx and Compose plugins | Packages to install |
+| `docker_users` | `[]` | Existing users to add to the `docker` group |
+| `docker_apt_keyring_path` | `/etc/apt/keyrings/docker.asc` | Path for Docker's repository signing key |
+| `docker_apt_repository_url` | Docker's repository for the target distribution | Override the APT repository URL if needed |
 
-Dependencies
-------------
+The role maps common Ansible architecture names to Docker's APT repository
+architecture names and fails before installation for unsupported platforms.
 
-A list of other roles hosted on Galaxy should go here, plus any details in regards to parameters that may need to be set for other roles, or variables that are used from other roles.
+## Example
 
-Example Playbook
-----------------
+```yaml
+- name: Install Docker
+  hosts: docker_hosts
+  become: true
+  roles:
+    - role: docker
+      vars:
+        docker_users:
+          - deploy
+```
 
-Including an example of how to use your role (for instance, with variables passed in as parameters) is always nice for users too:
+Membership in the `docker` group grants root-equivalent access to the host.
+Only add trusted users.
 
-    - hosts: servers
-      roles:
-         - { role: username.rolename, x: 42 }
+## Test
 
-License
--------
+The integration test playbook installs Docker on the current host and verifies
+that the daemon responds; use it only on an ephemeral test machine:
 
-BSD
+```shell
+cd ansible
+ansible-playbook -i roles/docker/tests/inventory roles/docker/tests/test.yml
+```
 
-Author Information
-------------------
-
-An optional section for the role authors to include contact information, or a website (HTML is not allowed).
+GitHub Actions runs this test on a fresh Ubuntu runner.

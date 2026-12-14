@@ -1,6 +1,34 @@
 ---
 - name: Test Docker role
   hosts: localhost
-  remote_user: root
+  connection: local
+  become: true
   roles:
     - docker
+  post_tasks:
+    - name: Gather installed package facts
+      ansible.builtin.package_facts:
+        manager: auto
+
+    - name: Gather Docker service facts
+      ansible.builtin.service_facts:
+
+    - name: Verify Docker Engine is installed and running
+      ansible.builtin.assert:
+        that:
+          - "'docker-ce' in ansible_facts.packages"
+          - ansible_facts.services['docker.service'].state == 'running'
+          - ansible_facts.services['docker.service'].status == 'enabled'
+
+    - name: Check that the Docker daemon responds
+      ansible.builtin.command:
+        argv:
+          - docker
+          - info
+      register: docker_server_version
+      changed_when: false
+
+    - name: Verify the Docker server version is available
+      ansible.builtin.assert:
+        that:
+          - docker_server_version.stdout | length > 0

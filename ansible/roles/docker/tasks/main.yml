@@ -1,2 +1,78 @@
 ---
-# tasks file for roles/docker
+- name: Validate Docker role platform
+  ansible.builtin.assert:
+    that:
+      - ansible_os_family == 'Debian'
+      - ansible_distribution in ['Debian', 'Ubuntu']
+      - ansible_architecture in docker_apt_architectures
+    fail_msg: >-
+      The Docker role supports Debian and Ubuntu on architectures with a
+      Docker APT repository mapping.
+
+- name: Install Docker APT prerequisites
+  ansible.builtin.apt:
+    name:
+      - ca-certificates
+      - curl
+      - python3-debian
+      - python3-apt
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Ensure the APT keyring directory exists
+  ansible.builtin.file:
+    path: "{{ docker_apt_keyring_path | dirname }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Download Docker repository signing key
+  ansible.builtin.get_url:
+    url: "{{ docker_apt_repository_url }}/gpg"
+    dest: "{{ docker_apt_keyring_path }}"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Configure the Docker APT repository
+  ansible.builtin.deb822_repository:
+    name: docker
+    types:
+      - deb
+    uris:
+      - "{{ docker_apt_repository_url }}"
+    suites:
+      - "{{ ansible_distribution_release }}"
+    components:
+      - stable
+    architectures:
+      - "{{ docker_apt_architectures[ansible_architecture] }}"
+    signed_by: "{{ docker_apt_keyring_path }}"
+    state: present
+  register: docker_apt_repository
+  notify: Refresh Docker repository package cache
+
+- name: Flush handlers before installing Docker
+  ansible.builtin.meta: flush_handlers
+
+- name: Install Docker Engine and plugins
+  ansible.builtin.apt:
+    name: "{{ docker_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Ensure Docker is enabled and running
+  ansible.builtin.service:
+    name: docker
+    state: started
+    enabled: true
+
+- name: Add configured users to the Docker group
+  ansible.builtin.user:
+    name: "{{ item }}"
+    groups: docker
+    append: true
+  loop: "{{ docker_users }}"

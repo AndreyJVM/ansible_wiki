@@ -62,6 +62,8 @@
         - postinstall
 
     - name: Verify administrator authentication and directory lookup
+      tags:
+        - postinstall
       block:
         - name: Obtain an administrator Kerberos ticket
           ansible.builtin.command:
@@ -99,5 +101,3 @@
           changed_when: false
           tags:
             - postinstall
-      tags:
-        - postinstall

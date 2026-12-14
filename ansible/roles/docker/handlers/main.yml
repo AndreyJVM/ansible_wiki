@@ -1,2 +1,5 @@
 ---
-# handlers file for roles/docker
+- name: Refresh Docker repository package cache
+  ansible.builtin.apt:
+    update_cache: true
+  changed_when: false

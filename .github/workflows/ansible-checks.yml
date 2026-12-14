@@ -91,3 +91,10 @@ jobs:
         env:
           ANSIBLE_VAULT_PASSWORD_FILE: ${{ runner.temp }}/ansible-vault-password
         run: ansible-lint --offline
+
+      - name: Run Docker role integration test
+        if: github.event_name != 'pull_request'
+        run: |
+          ansible-playbook \
+            -i ansible/roles/docker/tests/inventory \
+            ansible/roles/docker/tests/test.yml
