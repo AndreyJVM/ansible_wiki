@@ -1,8 +1,44 @@
 ---
 - name: Install FreeIPA server
   hosts: ipaserver
+  gather_facts: true
   vars_files:
     - ../group_vars/vault.yml
     - ../group_vars/all.yml
+  pre_tasks:
+    - name: Validate required FreeIPA settings and Vault credentials
+      ansible.builtin.assert:
+        that:
+          - (ipaadmin_principal | default('', true) | string | length) > 0
+          - (ipaserver_domain | default('', true) | string | length) > 0
+          - (ipaserver_realm | default('', true) | string | length) > 0
+          - (ipaserver_realm | default('', true) | string) == (ipaserver_realm | default('', true) | upper)
+          - (ipaadmin_password | default('', true) | string | length) > 0
+          - (ipadm_password | default('', true) | string | length) > 0
+        fail_msg: >-
+          Required FreeIPA settings or Vault credentials are missing or invalid.
+      tags:
+        - preflight
+
+    - name: Verify the target has a matching fully qualified hostname
+      ansible.builtin.assert:
+        that:
+          - inventory_hostname is match('^[^.]+\..+$')
+          - (inventory_hostname | lower) == (ansible_facts['fqdn'] | lower)
+        fail_msg: >-
+          The inventory hostname must be a fully qualified domain name matching
+          the target host's configured FQDN.
+      tags:
+        - preflight
+
+    - name: Verify the target FQDN resolves on the target host
+      ansible.builtin.getent:
+        database: hosts
+        key: "{{ ansible_facts['fqdn'] }}"
+        fail_key: true
+      changed_when: false
+      tags:
+        - preflight
+
   roles:
     - role: freeipa.ansible_freeipa.ipaserver

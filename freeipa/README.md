@@ -17,7 +17,7 @@
 2. Целевой хост работает под управлением Rocky Linux и удовлетворяет требованиям FreeIPA:
    - настроен корректный FQDN (например, `hw-ad-01.lab.local`);
    - назначен статический IP-адрес и настроено разрешение собственного FQDN (через `/etc/hosts` или DNS);
-   - настроен SSH-доступ для пользователя с правами `sudo` (в `group_vars/all.yml` включён `ansible_become: yes`).
+   - настроен SSH-доступ для пользователя с правами `sudo` (в `group_vars/all.yml` включён `ansible_become: true`).
 
 > Все команды ниже предполагают запуск из директории `freeipa/`, чтобы Ansible использовал локальный `ansible.cfg`.
 
@@ -65,22 +65,23 @@ ipaadmin_password: "StrongAdminPassword"
 ipadm_password: "StrongDirectoryManagerPassword"
 ```
 
-- Если вы создаёте файл с нуля (или заменяете существующий `group_vars/vault.yml` на свой):
+- Если файла `group_vars/vault.yml` ещё нет, создайте его:
 
   ```shell
-  rm -f group_vars/vault.yml
   ansible-vault create group_vars/vault.yml
   ```
 
-- Если у вас уже есть пароль от текущего `group_vars/vault.yml` и нужно только изменить значения:
+- Чтобы изменить значения в существующем файле:
 
   ```shell
   ansible-vault edit group_vars/vault.yml
   ```
 
+Не удаляйте существующий Vault без резервной копии зашифрованного файла вне репозитория. Если пароль Vault утерян, расшифровать файл нельзя.
+
 ### 5. Подготовьте целевой сервер
 
-Запустите плейбук `playbooks/system-baseline.yml`. Он установит `chrony` и `python3-pip`, настроит и включит службу `chronyd`, откроет в `firewalld` порты FreeIPA (`freeipa-ldap`, `freeipa-ldaps`, `dns`, `kerberos`, `kpasswd`, `http`, `https`) и настроит базовый параметр `vm.swappiness`:
+Запустите плейбук `playbooks/system-baseline.yml`. Он установит `chrony` и `python3-pip`, настроит и включит службу `chronyd`, разрешит в `firewalld` доступ по SSH и необходимые сервисы FreeIPA (`ssh`, `dns`, `kerberos`, `kpasswd`, `freeipa-ldap`, `freeipa-ldaps`, `http`, `https`), а также задаст базовое значение `vm.swappiness`:
 
 ```shell
 ansible-playbook -i inventory/hosts.ini playbooks/system-baseline.yml
@@ -90,13 +91,19 @@ ansible-playbook -i inventory/hosts.ini playbooks/system-baseline.yml
 
 ### 6. Установите сервер FreeIPA
 
-Запустите основной плейбук установки с запросом пароля от Ansible Vault:
+Перед установкой можно выполнить только предварительные проверки: настройки, FQDN и его разрешения на целевом сервере. Роль установки при запуске с тегом `preflight` не выполняется:
+
+```shell
+ansible-playbook -i inventory/hosts.ini --ask-vault-pass --tags preflight playbooks/install-server.yml
+```
+
+После успешных проверок запустите основной плейбук с запросом пароля от Ansible Vault:
 
 ```shell
 ansible-playbook -i inventory/hosts.ini --ask-vault-pass playbooks/install-server.yml
 ```
 
-> Если для `sudo` также требуется пароль, используйте `--ask-vault-pass --ask-become-pass`.
+> Если для `sudo` требуется пароль, добавьте `--ask-become-pass` (`-K`) к соответствующей команде.
 
 ## Проверка system baseline с Molecule
 
