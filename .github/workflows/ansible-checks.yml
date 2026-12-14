@@ -32,7 +32,6 @@ jobs:
     timeout-minutes: 20
     env:
       ANSIBLE_ROLES_PATH: ${{ github.workspace }}/ansible/roles
-      ANSIBLE_VAULT_PASSWORD_FILE: ${{ runner.temp }}/ansible-vault-password
 
     steps:
       - name: Check out repository
@@ -49,6 +48,8 @@ jobs:
           ansible-galaxy collection install ansible.posix freeipa.ansible_freeipa
 
       - name: Create temporary Vault for syntax checks
+        env:
+          ANSIBLE_VAULT_PASSWORD_FILE: ${{ runner.temp }}/ansible-vault-password
         run: |
           printf '%s\n' 'ci-only-vault-password' > "$ANSIBLE_VAULT_PASSWORD_FILE"
           cat > "$RUNNER_TEMP/ci-vault.yml" <<'EOF'
@@ -62,6 +63,8 @@ jobs:
             "$RUNNER_TEMP/ci-vault.yml"
 
       - name: Check playbook syntax
+        env:
+          ANSIBLE_VAULT_PASSWORD_FILE: ${{ runner.temp }}/ansible-vault-password
         run: |
           ansible-playbook --syntax-check \
             -i ansible/inventory/production.yml \
@@ -86,4 +89,6 @@ jobs:
             vagrant/ansible/playbook/config.yaml
 
       - name: Run ansible-lint
+        env:
+          ANSIBLE_VAULT_PASSWORD_FILE: ${{ runner.temp }}/ansible-vault-password
         run: ansible-lint --offline
