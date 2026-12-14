@@ -1,0 +1,73 @@
+name: FreeIPA Molecule
+
+on:
+  pull_request:
+    paths:
+      - "freeipa/**"
+      - ".github/workflows/freeipa-molecule.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "freeipa/**"
+      - ".github/workflows/freeipa-molecule.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  molecule:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: freeipa
+    env:
+      APPIMAGE_EXTRACT_AND_RUN: "1"
+      VAGRANT_DEFAULT_PROVIDER: virtualbox
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install VirtualBox
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y virtualbox
+          sudo modprobe vboxdrv
+          VBoxManage --version
+
+      - name: Install Vagrant
+        run: |
+          curl -fsSLo "$RUNNER_TEMP/vagrant_2.4.9_linux_amd64.zip" \
+            https://releases.hashicorp.com/vagrant/2.4.9/vagrant_2.4.9_linux_amd64.zip
+          curl -fsSLo "$RUNNER_TEMP/vagrant_2.4.9_SHA256SUMS" \
+            https://releases.hashicorp.com/vagrant/2.4.9/vagrant_2.4.9_SHA256SUMS
+          grep ' vagrant_2.4.9_linux_amd64.zip$' "$RUNNER_TEMP/vagrant_2.4.9_SHA256SUMS" \
+            | (cd "$RUNNER_TEMP" && sha256sum -c -)
+          unzip -p "$RUNNER_TEMP/vagrant_2.4.9_linux_amd64.zip" vagrant > "$RUNNER_TEMP/vagrant"
+          chmod 0755 "$RUNNER_TEMP/vagrant"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+
+      - name: Cache Rocky Linux Vagrant box
+        uses: actions/cache@v4
+        with:
+          path: ~/.vagrant.d/boxes
+          key: ${{ runner.os }}-rocky9-${{ hashFiles('freeipa/molecule/default/molecule.yml') }}
+
+      - name: Install Molecule
+        run: |
+          python -m pip install ansible-core molecule "molecule-plugins[vagrant]"
+
+      - name: Run Molecule
+        run: molecule test

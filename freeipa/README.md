@@ -100,6 +100,8 @@ ansible-playbook -i inventory/hosts.ini --ask-vault-pass playbooks/install-serve
 
 ## Проверка system baseline с Molecule
 
+На pull request и при изменениях в `freeipa/` тест запускается автоматически в GitHub Actions на отдельной виртуальной машине. Его также можно запустить вручную через вкладку **Actions** → **FreeIPA Molecule** → **Run workflow**. Локальный запуск описан ниже.
+
 Для теста нужны VirtualBox, Vagrant 2.4.9 или новее и Python с `venv`. Включённый в репозиторий Vagrant 2.4.7 не поддерживает VirtualBox 7.2. Скачайте Vagrant 2.4.9 с сайта HashiCorp, проверьте контрольную сумму и установите его в домашний каталог:
 
 ```shell
