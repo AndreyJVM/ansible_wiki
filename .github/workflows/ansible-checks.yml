@@ -75,6 +75,9 @@ jobs:
             -i ansible/roles/linux_baseline/tests/inventory \
             ansible/roles/linux_baseline/tests/test.yml
           ansible-playbook --syntax-check \
+            -i ansible/roles/nginx/tests/inventory \
+            ansible/roles/nginx/tests/test.yml
+          ansible-playbook --syntax-check \
             -i freeipa/inventory/hosts.ini \
             freeipa/playbooks/system-baseline.yml
           ansible-playbook --syntax-check \
@@ -108,3 +111,10 @@ jobs:
           ansible-playbook \
             -i ansible/roles/linux_baseline/tests/inventory \
             ansible/roles/linux_baseline/tests/test.yml
+
+      - name: Run Nginx role integration test
+        if: github.event_name != 'pull_request'
+        run: |
+          ansible-playbook \
+            -i ansible/roles/nginx/tests/inventory \
+            ansible/roles/nginx/tests/test.yml

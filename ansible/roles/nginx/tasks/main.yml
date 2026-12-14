@@ -1,0 +1,59 @@
+---
+- name: Validate Nginx role platform and site settings
+  ansible.builtin.assert:
+    that:
+      - ansible_os_family == 'Debian'
+      - ansible_distribution in ['Debian', 'Ubuntu']
+      - nginx_site_listen_port | int >= 1
+      - nginx_site_listen_port | int <= 65535
+      - nginx_site_server_name is match('^[A-Za-z0-9._*-]+$')
+      - nginx_site_root is match('^/[A-Za-z0-9._/-]+$')
+    fail_msg: This role supports Debian and Ubuntu with valid Nginx site settings.
+
+- name: Install Nginx
+  ansible.builtin.apt:
+    name: nginx
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Ensure the managed site document root exists
+  ansible.builtin.file:
+    path: "{{ nginx_site_root }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Deploy managed Nginx site content
+  ansible.builtin.copy:
+    content: "{{ nginx_site_content }}"
+    dest: "{{ nginx_site_root }}/index.html"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Deploy managed Nginx virtual host
+  ansible.builtin.template:
+    src: site.conf.j2
+    dest: /etc/nginx/sites-available/ansible-managed
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Validate and reload Nginx
+
+- name: Enable the managed Nginx virtual host
+  ansible.builtin.file:
+    src: /etc/nginx/sites-available/ansible-managed
+    dest: /etc/nginx/sites-enabled/ansible-managed
+    state: link
+  notify: Validate and reload Nginx
+
+- name: Validate Nginx configuration before applying changes
+  ansible.builtin.meta: flush_handlers
+
+- name: Ensure Nginx is enabled and running
+  ansible.builtin.service:
+    name: nginx
+    state: started
+    enabled: true

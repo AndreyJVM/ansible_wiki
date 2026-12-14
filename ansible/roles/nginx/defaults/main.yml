@@ -1,0 +1,5 @@
+---
+nginx_site_server_name: localhost
+nginx_site_listen_port: 80
+nginx_site_root: /var/www/ansible-managed
+nginx_site_content: "Managed by Ansible\n"

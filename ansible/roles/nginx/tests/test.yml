@@ -1,0 +1,30 @@
+---
+- name: Test Nginx role
+  hosts: localhost
+  connection: local
+  become: true
+  roles:
+    - nginx
+  post_tasks:
+    - name: Gather Nginx service facts
+      ansible.builtin.service_facts:
+
+    - name: Verify Nginx is enabled and running
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.services['nginx.service'].state == 'running'
+          - ansible_facts.services['nginx.service'].status == 'enabled'
+
+    - name: Request the managed Nginx site
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ nginx_site_listen_port }}/"
+        headers:
+          Host: "{{ nginx_site_server_name }}"
+        return_content: true
+      register: nginx_site_response
+
+    - name: Verify the managed site response
+      ansible.builtin.assert:
+        that:
+          - nginx_site_response.status == 200
+          - nginx_site_response.content == nginx_site_content
