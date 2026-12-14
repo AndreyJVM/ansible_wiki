@@ -105,6 +105,14 @@ ansible-playbook -i inventory/hosts.ini --ask-vault-pass playbooks/install-serve
 
 > Если для `sudo` требуется пароль, добавьте `--ask-become-pass` (`-K`) к соответствующей команде.
 
+После установки можно отдельно проверить статус служб, получить Kerberos-билет администратора и прочитать запись администратора из каталога FreeIPA:
+
+```shell
+ansible-playbook -i inventory/hosts.ini --ask-vault-pass --tags postinstall playbooks/install-server.yml
+```
+
+Постустановочная проверка использует временный Kerberos-билет и удаляет его после завершения. Пароль администратора из Vault не передаётся аргументами процесса.
+
 ## Проверка system baseline с Molecule
 
 На pull request и при изменениях в `freeipa/` тест запускается автоматически в GitHub Actions на отдельной виртуальной машине. Его также можно запустить вручную через вкладку **Actions** → **FreeIPA Molecule** → **Run workflow**. Локальный запуск описан ниже.

@@ -42,3 +42,62 @@
 
   roles:
     - role: freeipa.ansible_freeipa.ipaserver
+
+  post_tasks:
+    - name: Check FreeIPA service status
+      ansible.builtin.command: ipactl status
+      register: freeipa_status
+      changed_when: false
+      tags:
+        - postinstall
+
+    - name: Verify FreeIPA services are running
+      ansible.builtin.assert:
+        that:
+          - freeipa_status.rc == 0
+        fail_msg: >-
+          FreeIPA reported a non-running service state:
+          {{ freeipa_status.stdout | default(freeipa_status.stderr) }}
+      tags:
+        - postinstall
+
+    - name: Verify administrator authentication and directory lookup
+      block:
+        - name: Obtain an administrator Kerberos ticket
+          ansible.builtin.command:
+            argv:
+              - kinit
+              - "{{ ipaadmin_principal }}"
+          args:
+            stdin: "{{ ipaadmin_password }}"
+            stdin_add_newline: true
+          no_log: true
+          changed_when: false
+
+        - name: Verify the administrator directory entry
+          ansible.builtin.command:
+            argv:
+              - ipa
+              - user-show
+              - "{{ ipaadmin_principal }}"
+          register: ipaadmin_entry
+          changed_when: false
+
+        - name: Verify the administrator entry was returned
+          ansible.builtin.assert:
+            that:
+              - ipaadmin_entry.rc == 0
+              - ipaadmin_entry.stdout | length > 0
+            fail_msg: >-
+              FreeIPA accepted authentication but did not return the
+              administrator directory entry.
+      always:
+        - name: Destroy the temporary administrator Kerberos ticket
+          ansible.builtin.command:
+            argv:
+              - kdestroy
+          changed_when: false
+          tags:
+            - postinstall
+      tags:
+        - postinstall
