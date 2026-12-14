@@ -29,6 +29,7 @@ jobs:
         working-directory: freeipa
     env:
       APPIMAGE_EXTRACT_AND_RUN: "1"
+      ANSIBLE_ROLES_PATH: ${{ github.workspace }}/ansible/roles
       VAGRANT_DEFAULT_PROVIDER: virtualbox
 
     steps:

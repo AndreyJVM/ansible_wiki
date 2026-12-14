@@ -142,6 +142,7 @@ python -m pip install ansible-core molecule "molecule-plugins[vagrant]"
 Запустите тест из каталога `freeipa/`. Molecule создаст временную Rocky Linux 9 VM, применит baseline, проверит его состояние и удалит VM:
 
 ```shell
+export ANSIBLE_ROLES_PATH="$PWD/../ansible/roles"
 VAGRANT_DEFAULT_PROVIDER=virtualbox molecule test
 ```
 
