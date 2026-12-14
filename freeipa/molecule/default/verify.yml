@@ -28,6 +28,7 @@
           - "'firewalld' in ansible_facts.packages"
           - "'chrony' in ansible_facts.packages"
           - "'python3-pip' in ansible_facts.packages"
+          - "'tzdata' in ansible_facts.packages"
 
     - name: Gather service facts
       ansible.builtin.service_facts:
@@ -39,6 +40,21 @@
           - ansible_facts.services['firewalld.service'].status == 'enabled'
           - ansible_facts.services['chronyd.service'].state == 'running'
           - ansible_facts.services['chronyd.service'].status == 'enabled'
+
+    - name: Read configured timezone
+      ansible.builtin.command:
+        argv:
+          - timedatectl
+          - show
+          - --property=Timezone
+          - --value
+      register: configured_timezone
+      changed_when: false
+
+    - name: Check system timezone is UTC
+      ansible.builtin.assert:
+        that:
+          - configured_timezone.stdout == 'UTC'
 
     - name: Read active firewalld services
       ansible.builtin.command: firewall-cmd --list-services

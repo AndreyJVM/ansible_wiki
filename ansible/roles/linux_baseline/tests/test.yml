@@ -1,0 +1,58 @@
+---
+- name: Test Linux baseline role
+  hosts: localhost
+  connection: local
+  become: true
+  roles:
+    - linux_baseline
+  post_tasks:
+    - name: Gather installed package facts
+      ansible.builtin.package_facts:
+        manager: auto
+
+    - name: Gather service facts
+      ansible.builtin.service_facts:
+
+    - name: Verify the baseline packages are installed
+      ansible.builtin.assert:
+        that:
+          - "'ca-certificates' in ansible_facts.packages"
+          - "'curl' in ansible_facts.packages"
+          - "'chrony' in ansible_facts.packages"
+          - "'tzdata' in ansible_facts.packages"
+
+    - name: Read configured timezone
+      ansible.builtin.command:
+        argv:
+          - timedatectl
+          - show
+          - --property=Timezone
+          - --value
+      register: linux_baseline_configured_timezone
+      changed_when: false
+
+    - name: Verify configured timezone
+      ansible.builtin.assert:
+        that:
+          - linux_baseline_configured_timezone.stdout == linux_baseline_timezone
+
+    - name: Verify chrony service is enabled and running
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.services[linux_baseline_chrony_service_names[ansible_os_family] ~ '.service'].state == 'running'
+          - ansible_facts.services[linux_baseline_chrony_service_names[ansible_os_family] ~ '.service'].status == 'enabled'
+
+    - name: Read configured chrony pool lines
+      ansible.builtin.command:
+        argv:
+          - grep
+          - -E
+          - '^pool '
+          - "{{ linux_baseline_chrony_config_paths[ansible_os_family] }}"
+      register: linux_baseline_chrony_pools
+      changed_when: false
+
+    - name: Verify all configured NTP servers are present
+      ansible.builtin.assert:
+        that: ("pool " ~ item ~ " iburst") in linux_baseline_chrony_pools.stdout_lines
+      loop: "{{ linux_baseline_ntp_servers }}"

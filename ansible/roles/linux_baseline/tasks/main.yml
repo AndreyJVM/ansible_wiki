@@ -1,0 +1,32 @@
+---
+- name: Validate Linux baseline platform
+  ansible.builtin.assert:
+    that:
+      - ansible_distribution in ['Debian', 'Ubuntu', 'Rocky']
+      - ansible_os_family in linux_baseline_chrony_service_names
+      - ansible_os_family in linux_baseline_chrony_config_paths
+    fail_msg: This role supports Debian, Ubuntu and Rocky Linux.
+
+- name: Install Linux baseline packages
+  ansible.builtin.package:
+    name: "{{ linux_baseline_packages }}"
+    state: present
+
+- name: Configure system timezone
+  community.general.timezone:
+    name: "{{ linux_baseline_timezone }}"
+
+- name: Configure chrony NTP servers
+  ansible.builtin.lineinfile:
+    path: "{{ linux_baseline_chrony_config_paths[ansible_os_family] }}"
+    regexp: "^(server|pool) {{ item | regex_escape }}\\s"
+    line: "pool {{ item }} iburst"
+    state: present
+  loop: "{{ linux_baseline_ntp_servers }}"
+  notify: Restart chrony
+
+- name: Ensure chrony service is enabled and running
+  ansible.builtin.service:
+    name: "{{ linux_baseline_chrony_service_names[ansible_os_family] }}"
+    state: started
+    enabled: true

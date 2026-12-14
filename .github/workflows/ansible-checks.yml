@@ -45,7 +45,7 @@ jobs:
       - name: Install Ansible and ansible-lint
         run: |
           python -m pip install ansible-core ansible-lint
-          ansible-galaxy collection install ansible.posix freeipa.ansible_freeipa
+          ansible-galaxy collection install ansible.posix community.general freeipa.ansible_freeipa
 
       - name: Create temporary Vault for syntax checks
         env:
@@ -71,6 +71,9 @@ jobs:
           ansible-playbook --syntax-check \
             -i ansible/roles/docker/tests/inventory \
             ansible/roles/docker/tests/test.yml
+          ansible-playbook --syntax-check \
+            -i ansible/roles/linux_baseline/tests/inventory \
+            ansible/roles/linux_baseline/tests/test.yml
           ansible-playbook --syntax-check \
             -i freeipa/inventory/hosts.ini \
             freeipa/playbooks/system-baseline.yml
@@ -98,3 +101,10 @@ jobs:
           ansible-playbook \
             -i ansible/roles/docker/tests/inventory \
             ansible/roles/docker/tests/test.yml
+
+      - name: Run Linux baseline role integration test
+        if: github.event_name != 'pull_request'
+        run: |
+          ansible-playbook \
+            -i ansible/roles/linux_baseline/tests/inventory \
+            ansible/roles/linux_baseline/tests/test.yml

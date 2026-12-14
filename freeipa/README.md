@@ -8,7 +8,7 @@
 - `inventory/hosts.ini` — список целевых серверов в группе `[ipaserver]`.
 - `group_vars/all.yml` — общие переменные развёртывания (домен, realm, DNS-форвардеры и т. д.).
 - `group_vars/vault.yml` — зашифрованные пароли администратора FreeIPA и Directory Manager.
-- `playbooks/system-baseline.yml` — подготовка Rocky Linux (установка и настройка `chrony`, `python3-pip`, `firewalld`, настройка времени и `vm.swappiness`).
+- `playbooks/system-baseline.yml` — подготовка Rocky Linux: firewall, `python3-pip` и `vm.swappiness`; общая настройка пакетов, часового пояса и chrony выполняется ролью `ansible/roles/linux_baseline`.
 - `playbooks/install-server.yml` — установка и настройка FreeIPA-сервера ролью `freeipa.ansible_freeipa.ipaserver`.
 
 ## Предварительные требования
@@ -26,7 +26,7 @@
 ### 1. Установите необходимые коллекции Ansible
 
 ```shell
-ansible-galaxy collection install freeipa.ansible_freeipa ansible.posix
+ansible-galaxy collection install freeipa.ansible_freeipa ansible.posix community.general
 ```
 
 ### 2. Настройте инвентарь
@@ -81,7 +81,7 @@ ipadm_password: "StrongDirectoryManagerPassword"
 
 ### 5. Подготовьте целевой сервер
 
-Запустите плейбук `playbooks/system-baseline.yml`. Он установит `chrony` и `python3-pip`, настроит и включит службу `chronyd`, разрешит в `firewalld` доступ по SSH и необходимые сервисы FreeIPA (`ssh`, `dns`, `kerberos`, `kpasswd`, `freeipa-ldap`, `freeipa-ldaps`, `http`, `https`), а также задаст базовое значение `vm.swappiness`:
+Запустите плейбук `playbooks/system-baseline.yml`. Он установит `python3-pip`, настроит и включит `chronyd`, задаст часовой пояс UTC, разрешит в `firewalld` доступ по SSH и необходимые сервисы FreeIPA (`ssh`, `dns`, `kerberos`, `kpasswd`, `freeipa-ldap`, `freeipa-ldaps`, `http`, `https`), а также задаст базовое значение `vm.swappiness`:
 
 ```shell
 ansible-playbook -i inventory/hosts.ini playbooks/system-baseline.yml
@@ -131,7 +131,7 @@ export APPIMAGE_EXTRACT_AND_RUN=1
 vagrant --version
 ```
 
-Создайте отдельное Python-окружение и установите в него Ansible, Molecule и Vagrant-драйвер. Molecule установит коллекцию `ansible.posix` из `molecule/default/collections.yml` при запуске теста:
+Создайте отдельное Python-окружение и установите в него Ansible, Molecule и Vagrant-драйвер. Molecule установит коллекции `ansible.posix` и `community.general` из `molecule/default/collections.yml` при запуске теста:
 
 ```shell
 python3 -m venv .venv

@@ -1,0 +1,17 @@
+---
+linux_baseline_timezone: UTC
+linux_baseline_packages:
+  - ca-certificates
+  - curl
+  - chrony
+  - tzdata
+linux_baseline_ntp_servers:
+  - 0.pool.ntp.org
+  - 1.pool.ntp.org
+  - 2.pool.ntp.org
+linux_baseline_chrony_service_names:
+  Debian: chrony
+  RedHat: chronyd
+linux_baseline_chrony_config_paths:
+  Debian: /etc/chrony/chrony.conf
+  RedHat: /etc/chrony.conf

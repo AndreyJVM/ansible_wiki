@@ -12,10 +12,6 @@
       - freeipa-ldaps
       - http
       - https
-    ntp_servers:
-      - 0.pool.ntp.org
-      - 1.pool.ntp.org
-      - 2.pool.ntp.org
     swappiness_value: 10
 
   tasks:
@@ -38,27 +34,14 @@
         state: enabled
       loop: "{{ allowed_firewall_services }}"
 
-    - name: Ensure FreeIPA baseline packages are installed
-      ansible.builtin.dnf:
-        name:
-          - chrony
-          - python3-pip
+    - name: Install FreeIPA role prerequisite packages
+      ansible.builtin.package:
+        name: python3-pip
         state: present
 
-    - name: Configure NTP servers in /etc/chrony.conf
-      ansible.builtin.lineinfile:
-        path: /etc/chrony.conf
-        regexp: "^pool {{ item | regex_escape }}\\s"
-        line: "pool {{ item }} iburst"
-        state: present
-      loop: "{{ ntp_servers }}"
-      notify: Restart chronyd
-
-    - name: Start and enable chronyd
-      ansible.builtin.systemd:
-        name: chronyd
-        state: started
-        enabled: true
+    - name: Configure shared Linux baseline
+      ansible.builtin.import_role:
+        name: linux_baseline
 
     - name: Set vm.swappiness via sysctl
       ansible.posix.sysctl:
@@ -67,9 +50,3 @@
         sysctl_file: /etc/sysctl.d/99-lab-tuning.conf
         state: present
         reload: true
-
-  handlers:
-    - name: Restart chronyd
-      ansible.builtin.systemd:
-        name: chronyd
-        state: restarted
