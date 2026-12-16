@@ -1,0 +1,105 @@
+---
+- name: Test local backup role
+  hosts: localhost
+  connection: local
+  become: true
+  vars:
+    backup_test_workspace: "/tmp/ansible-backup-role-test-{{ ansible_date_time.epoch }}"
+    backup_test_source: "{{ backup_test_workspace }}/source"
+    backup_source_paths:
+      - "{{ backup_test_source }}"
+    backup_destination_directory: "{{ backup_test_workspace }}/backups"
+    backup_retention_days: 1
+    backup_schedule: "*-*-* 02:00:00"
+    backup_timer_enabled: false
+    backup_systemd_unit_directory: "{{ backup_test_workspace }}/systemd"
+    backup_script_path: "{{ backup_test_workspace }}/bin/ansible-local-backup"
+  pre_tasks:
+    - name: Create temporary backup test source
+      ansible.builtin.file:
+        path: "{{ backup_test_source }}"
+        state: directory
+        mode: "0755"
+
+    - name: Create a test file to back up
+      ansible.builtin.copy:
+        content: "backup-role-test-data\n"
+        dest: "{{ backup_test_source }}/test.txt"
+        mode: "0644"
+  roles:
+    - backup
+  post_tasks:
+    - name: Create an expired archive to test retention
+      ansible.builtin.copy:
+        content: expired
+        dest: "{{ backup_destination_directory }}/ansible-backup-expired.tar.gz"
+        mode: "0600"
+
+    - name: Set the test archive modification time to an expired date
+      ansible.builtin.file:
+        path: "{{ backup_destination_directory }}/ansible-backup-expired.tar.gz"
+        modification_time: "202001010000.00"
+        modification_time_format: "%Y%m%d%H%M.%S"
+        access_time: preserve
+
+    - name: Run the local backup script
+      ansible.builtin.command:
+        argv:
+          - "{{ backup_script_path }}"
+      register: backup_test_result
+      changed_when: false
+
+    - name: Find the newly created backup archive
+      ansible.builtin.find:
+        paths: "{{ backup_destination_directory }}"
+        patterns: "ansible-backup-*.tar.gz"
+        file_type: file
+      register: backup_test_archives
+
+    - name: Verify the backup was created and expired archives were removed
+      ansible.builtin.assert:
+        that:
+          - backup_test_archives.matched == 1
+          - backup_test_archives.files[0].path == backup_test_result.stdout
+
+    - name: Verify the generated systemd units
+      ansible.builtin.command:
+        argv:
+          - systemd-analyze
+          - verify
+          - "{{ backup_systemd_unit_directory }}/ansible-local-backup.service"
+          - "{{ backup_systemd_unit_directory }}/ansible-local-backup.timer"
+      changed_when: false
+
+    - name: Create a temporary restore directory
+      ansible.builtin.file:
+        path: "{{ backup_test_workspace }}/restore"
+        state: directory
+        mode: "0755"
+
+    - name: Restore the test archive into a temporary directory
+      ansible.builtin.command:
+        argv:
+          - tar
+          - --extract
+          - --gzip
+          - --file
+          - "{{ backup_test_archives.files[0].path }}"
+          - --directory
+          - "{{ backup_test_workspace }}/restore"
+      changed_when: false
+
+    - name: Read the restored test file
+      ansible.builtin.slurp:
+        src: "{{ backup_test_workspace }}/restore{{ backup_test_source }}/test.txt"
+      register: backup_test_restored_file
+
+    - name: Verify the restored file contents
+      ansible.builtin.assert:
+        that:
+          - backup_test_restored_file.content | b64decode == "backup-role-test-data\n"
+
+    - name: Remove temporary backup test data
+      ansible.builtin.file:
+        path: "{{ backup_test_workspace }}"
+        state: absent

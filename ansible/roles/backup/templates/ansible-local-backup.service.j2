@@ -1,0 +1,9 @@
+[Unit]
+Description=Create local Ansible-managed backup
+
+[Service]
+Type=oneshot
+ExecStart={{ backup_script_path }}
+User=root
+Group=root
+UMask=0077

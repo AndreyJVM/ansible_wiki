@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+umask 077
+
+backup_directory={{ backup_destination_directory | quote }}
+retention_days={{ backup_retention_days | int }}
+source_paths=(
+{% for source_path in backup_source_paths %}
+    {{ source_path | quote }}
+{% endfor %}
+)
+
+install -d -m 0700 -- "$backup_directory"
+backup_directory="$(realpath -m -- "$backup_directory")"
+
+archive_source_paths=()
+for source_path in "${source_paths[@]}"; do
+    if [[ ! -e "$source_path" && ! -L "$source_path" ]]; then
+        printf 'Backup source does not exist: %s\n' "$source_path" >&2
+        exit 1
+    fi
+
+    source_path="$(realpath -m -- "$source_path")"
+    case "$backup_directory/" in
+        "$source_path/"*)
+            printf 'Backup destination is inside a source path: %s\n' "$source_path" >&2
+            exit 1
+            ;;
+    esac
+    case "$source_path/" in
+        "$backup_directory/"*)
+            printf 'Backup source is inside the backup destination: %s\n' "$source_path" >&2
+            exit 1
+            ;;
+    esac
+
+    archive_source_paths+=("${source_path#/}")
+done
+
+exec 9>"$backup_directory/.backup.lock"
+flock -n 9 || {
+    printf 'A backup is already running; skipping this invocation.\n' >&2
+    exit 0
+}
+
+timestamp="$(date -u +%Y%m%dT%H%M%S%N)"
+temporary_archive="$(mktemp "$backup_directory/.ansible-backup-${timestamp}.XXXXXX")"
+archive_path="$backup_directory/ansible-backup-${timestamp}.tar.gz"
+trap 'rm -f -- "$temporary_archive"' EXIT
+
+tar --create --gzip --file="$temporary_archive" --directory=/ -- "${archive_source_paths[@]}"
+mv -- "$temporary_archive" "$archive_path"
+
+find "$backup_directory" \
+    -maxdepth 1 \
+    -type f \
+    -name 'ansible-backup-*.tar.gz' \
+    -mmin "+$((retention_days * 1440))" \
+    -delete
+
+printf '%s\n' "$archive_path"

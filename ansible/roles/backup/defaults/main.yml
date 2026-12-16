@@ -1,0 +1,9 @@
+---
+backup_source_paths:
+  - /etc
+backup_destination_directory: /var/backups/ansible
+backup_retention_days: 14
+backup_schedule: "*-*-* 02:00:00"
+backup_timer_enabled: true
+backup_systemd_unit_directory: /etc/systemd/system
+backup_script_path: /usr/local/sbin/ansible-local-backup

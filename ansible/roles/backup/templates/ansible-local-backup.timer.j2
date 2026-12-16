@@ -1,0 +1,10 @@
+[Unit]
+Description=Schedule local Ansible-managed backups
+
+[Timer]
+OnCalendar={{ backup_schedule }}
+Persistent=true
+Unit=ansible-local-backup.service
+
+[Install]
+WantedBy=timers.target
