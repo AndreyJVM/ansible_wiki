@@ -4,12 +4,14 @@ on:
   pull_request:
     paths:
       - "freeipa/**"
+      - "ansible/roles/**"
       - ".github/workflows/freeipa-molecule.yml"
   push:
     branches:
       - main
     paths:
       - "freeipa/**"
+      - "ansible/roles/**"
       - ".github/workflows/freeipa-molecule.yml"
   workflow_dispatch:
 
