@@ -71,7 +71,7 @@ jobs:
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
 
       - name: Cache Rocky Linux Vagrant box
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.vagrant.d/boxes
           key: ${{ runner.os }}-rocky9-${{ hashFiles('freeipa/molecule/default/molecule.yml') }}
