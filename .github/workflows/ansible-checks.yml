@@ -22,7 +22,46 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    runs-on: ubuntu-24.04
+    outputs:
+      run_checks: ${{ steps.filter.outputs.run_checks }}
+    steps:
+      - name: Check out repository
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Determine whether Ansible checks are required
+        id: filter
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" != "pull_request" ]]; then
+            echo "run_checks=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          changed_files="$(git diff --no-renames --name-only "$BASE_SHA" "$GITHUB_SHA")"
+          run_checks=false
+          while IFS= read -r path; do
+            case "$path" in
+              ansible/*|freeipa/*|vagrant/ansible/*|.ansible-lint|.github/requirements-ansible.txt|.github/workflows/ansible-checks.yml)
+                run_checks=true
+                break
+                ;;
+            esac
+          done <<< "$changed_files"
+
+          echo "run_checks=$run_checks" >> "$GITHUB_OUTPUT"
+
   checks:
+    needs: changes
+    # Run the full suite if path detection fails instead of passing a skipped required check.
+    if: >-
+      !cancelled() &&
+      (needs.changes.result != 'success' || needs.changes.outputs.run_checks == 'true')
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
