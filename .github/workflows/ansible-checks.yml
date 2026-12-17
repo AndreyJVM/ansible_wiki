@@ -7,6 +7,7 @@ on:
       - "freeipa/**"
       - "vagrant/ansible/**"
       - ".ansible-lint"
+      - ".github/requirements-ansible.txt"
       - ".github/workflows/ansible-checks.yml"
   push:
     branches:
@@ -16,6 +17,7 @@ on:
       - "freeipa/**"
       - "vagrant/ansible/**"
       - ".ansible-lint"
+      - ".github/requirements-ansible.txt"
       - ".github/workflows/ansible-checks.yml"
   workflow_dispatch:
 
@@ -35,17 +37,19 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: .github/requirements-ansible.txt
 
       - name: Install Ansible and ansible-lint
         run: |
-          python -m pip install ansible-core ansible-lint
-          ansible-galaxy collection install ansible.posix community.general freeipa.ansible_freeipa
+          python -m pip install -r .github/requirements-ansible.txt
+          ansible-galaxy collection install -r freeipa/molecule/default/collections.yml
 
       - name: Create temporary Vault for syntax checks
         env:
@@ -102,28 +106,24 @@ jobs:
         run: ansible-lint --offline
 
       - name: Run Docker role integration test
-        if: github.event_name != 'pull_request'
         run: |
           ansible-playbook \
             -i ansible/roles/docker/tests/inventory \
             ansible/roles/docker/tests/test.yml
 
       - name: Run Linux baseline role integration test
-        if: github.event_name != 'pull_request'
         run: |
           ansible-playbook \
             -i ansible/roles/linux_baseline/tests/inventory \
             ansible/roles/linux_baseline/tests/test.yml
 
       - name: Run Nginx role integration test
-        if: github.event_name != 'pull_request'
         run: |
           ansible-playbook \
             -i ansible/roles/nginx/tests/inventory \
             ansible/roles/nginx/tests/test.yml
 
       - name: Run local backup role integration test
-        if: github.event_name != 'pull_request'
         run: |
           ansible-playbook \
             -i ansible/roles/backup/tests/inventory \
