@@ -2,13 +2,6 @@ name: Ansible checks
 
 on:
   pull_request:
-    paths:
-      - "ansible/**"
-      - "freeipa/**"
-      - "vagrant/ansible/**"
-      - ".ansible-lint"
-      - ".github/requirements-ansible.txt"
-      - ".github/workflows/ansible-checks.yml"
   push:
     branches:
       - main

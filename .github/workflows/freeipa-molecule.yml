@@ -2,11 +2,6 @@ name: FreeIPA Molecule
 
 on:
   pull_request:
-    paths:
-      - "freeipa/**"
-      - "ansible/roles/**"
-      - ".github/requirements-molecule.txt"
-      - ".github/workflows/freeipa-molecule.yml"
   push:
     branches:
       - main
