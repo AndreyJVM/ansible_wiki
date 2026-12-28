@@ -66,6 +66,9 @@ jobs:
             -i ansible/inventory/production.yml \
             ansible/playbooks/01-step-server.yml
           ansible-playbook --syntax-check \
+            -i ansible/inventory/test-vps.example.yml \
+            ansible/playbooks/test-vps-baseline.yml
+          ansible-playbook --syntax-check \
             -i ansible/roles/docker/tests/inventory \
             ansible/roles/docker/tests/test.yml
           ansible-playbook --syntax-check \
