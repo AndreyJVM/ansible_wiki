@@ -6,6 +6,7 @@ on:
     branches:
       - main
     paths:
+      - "scripts/install-collections.sh"
       - "freeipa/**"
       - "ansible/roles/**"
       - ".github/requirements-molecule.txt"
@@ -77,6 +78,15 @@ jobs:
 
       - name: Install Molecule
         run: python -m pip install -r ../.github/requirements-molecule.txt
+
+      - name: Cache versioned Ansible collections
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.ansible/collections
+          key: collections-${{ runner.os }}-${{ hashFiles('freeipa/molecule/default/collections.yml') }}
+
+      - name: Install required collections with bounded retries
+        run: bash "$GITHUB_WORKSPACE/scripts/install-collections.sh"
 
       - name: Run Molecule
         run: molecule test

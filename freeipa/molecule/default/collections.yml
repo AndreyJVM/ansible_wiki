@@ -6,3 +6,5 @@ collections:
     version: 14.1.0
   - name: freeipa.ansible_freeipa
     version: 1.18.0
+  - name: community.vagrant
+    version: 1.0.1
