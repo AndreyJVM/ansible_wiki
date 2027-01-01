@@ -1,0 +1,9 @@
+---
+site_environment: ci
+nginx_site_server_name: ci.example.test
+nginx_site_listen_port: 8080
+nginx_site_content: "Ansible Infrastructure | ci\n"
+backup_source_paths:
+  - "{{ nginx_site_root }}"
+  - /etc/nginx
+backup_retention_days: 14

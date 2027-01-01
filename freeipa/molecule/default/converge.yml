@@ -1,3 +1,11 @@
 ---
 - name: Apply system baseline
   ansible.builtin.import_playbook: ../../playbooks/system-baseline.yml
+
+- name: Schedule a local backup on the Rocky Linux fixture
+  hosts: ipaserver
+  become: true
+  roles:
+    - role: backup
+      backup_source_paths:
+        - /etc/hosts

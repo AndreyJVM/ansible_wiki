@@ -6,7 +6,7 @@ on:
     branches:
       - main
     paths:
-      - "scripts/install-collections.sh"
+      - "scripts/**"
       - "ansible/**"
       - "freeipa/**"
       - "vagrant/ansible/**"
@@ -71,8 +71,14 @@ jobs:
         env:
           ANSIBLE_VAULT_PASSWORD_FILE: ${{ runner.temp }}/ansible-vault-password
         run: |
+          bash -n scripts/check-site.sh
+          for inventory in ansible/inventories/{development,production}/hosts.example.yml ansible/inventories/ci/hosts.ini; do
+            for play in site verify; do
+              ansible-playbook --syntax-check -i "$inventory" "ansible/playbooks/$play.yml"
+            done
+          done
           ansible-playbook --syntax-check \
-            -i ansible/inventory/production.yml \
+            -i ansible/inventory/production.example.yml \
             ansible/playbooks/01-step-server.yml
           ansible-playbook --syntax-check \
             -i ansible/inventory/test-vps.example.yml \
@@ -109,6 +115,11 @@ jobs:
         env:
           ANSIBLE_VAULT_PASSWORD_FILE: ${{ runner.temp }}/ansible-vault-password
         run: ansible-lint --offline
+
+      - name: Provision the full stack twice and verify recovery
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: bash scripts/check-site.sh
 
       - name: Run Docker role integration test
         run: |

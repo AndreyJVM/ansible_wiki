@@ -1,0 +1,40 @@
+---
+- name: Provision Linux application hosts
+  hosts: infrastructure
+  become: true
+  serial: 1
+  any_errors_fatal: true
+  pre_tasks:
+    - name: Require explicit approval for production changes
+      ansible.builtin.assert:
+        that:
+          - confirm_production | default(false) | bool
+        fail_msg: Production deployment requires confirm_production=true
+      when: site_environment == 'production'
+      tags: always
+
+    - name: Check deployment inputs before changing the host
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.distribution in ['Ubuntu', 'Debian']
+          - ansible_facts.service_mgr == 'systemd'
+          - site_environment in ['development', 'production', 'ci']
+          - site_environment == 'ci' or ansible_connection | default('ssh') != 'local'
+        fail_msg: Check the inventory and platform.
+      tags: always
+
+    - name: Refresh APT metadata on a fresh host
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+      tags: always
+
+  roles:
+    - role: linux_baseline
+      tags: [baseline]
+    - role: docker
+      tags: [docker]
+    - role: nginx
+      tags: [nginx]
+    - role: backup
+      tags: [backup]

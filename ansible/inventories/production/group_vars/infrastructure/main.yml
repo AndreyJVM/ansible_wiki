@@ -1,0 +1,9 @@
+---
+site_environment: production
+nginx_site_server_name: production.example.test
+nginx_site_listen_port: 80
+nginx_site_content: "Ansible Infrastructure | production\n"
+backup_source_paths:
+  - "{{ nginx_site_root }}"
+  - /etc/nginx
+backup_retention_days: 14

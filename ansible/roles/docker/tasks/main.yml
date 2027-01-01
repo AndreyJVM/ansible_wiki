@@ -2,9 +2,9 @@
 - name: Validate Docker role platform
   ansible.builtin.assert:
     that:
-      - ansible_os_family == 'Debian'
-      - ansible_distribution in ['Debian', 'Ubuntu']
-      - ansible_architecture in docker_apt_architectures
+      - ansible_facts.os_family == 'Debian'
+      - ansible_facts.distribution in ['Debian', 'Ubuntu']
+      - ansible_facts.architecture in docker_apt_architectures
     fail_msg: >-
       The Docker role supports Debian and Ubuntu on architectures with a
       Docker APT repository mapping.
@@ -44,11 +44,11 @@
     uris:
       - "{{ docker_apt_repository_url }}"
     suites:
-      - "{{ ansible_distribution_release }}"
+      - "{{ ansible_facts.distribution_release }}"
     components:
       - stable
     architectures:
-      - "{{ docker_apt_architectures[ansible_architecture] }}"
+      - "{{ docker_apt_architectures[ansible_facts.architecture] }}"
     signed_by: "{{ docker_apt_keyring_path }}"
     state: present
   register: docker_apt_repository

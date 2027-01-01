@@ -1,0 +1,8 @@
+---
+all:
+  children:
+    my_server:
+      hosts:
+        legacy01:
+          ansible_host: 192.0.2.15
+          ansible_user: ubuntu
