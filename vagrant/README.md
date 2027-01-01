@@ -1,47 +1,14 @@
-### Start with Vagrant
-1. **install VBox**
-```shell
-    sudo apt install virtualbox
-```
+# Vagrant lab
 
-2. **install Vagrant**
-```shell
-    unzip unzip vagrant_2.4.7_linux_amd64.zip
-```
+This optional [Vagrantfile](Vagrantfile) starts five VirtualBox machines with 2 GiB RAM each. It uses the legacy Ubuntu Focal box. The Rocky Linux Molecule test is a separate single-VM lab.
 
-```shell
-    sudo install vagrant /usr/local/bin
-```
+Install VirtualBox and Vagrant from their official distributions. See the [Linux setup](../freeipa/README.md) for the checksum-verified Vagrant installation. No installer is needed in this repository.
 
-3. **Work with Vagrant**
+Review the forwarded ports 2223–2227 and the private network before starting. The lab reads your public key from ~/.ssh/id_rsa.pub and installs it for vagrant and root on each VM. Use an isolated lab environment. From this directory run the following.
 
-```shell
-    mkdir -p ~/vagrant
-    cd ~/vagrant     
-```
-
-```shell
-    nano Vagrantfile 
-```
-
-```shell
-    vagrant up 
-```
-
-### Test connect with SSH to the server
-```shell
-    ssh vagrant@127.0.0.1 -p 2223 # 2224 2225 2226 2227
-    # yes
-```
-
-### Stop all vagrant machine
-```shell
-    vagrant halt
-```
-
-
-### Stops and deletes all traces of the vagrant machine
-
-```shell
-    vagrant destroy 
+```bash
+vagrant validate
+vagrant up server1
+vagrant ssh server1
+vagrant halt server1
 ```

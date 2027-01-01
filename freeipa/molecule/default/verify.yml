@@ -101,3 +101,38 @@
         that:
           - current_swappiness.stdout | int == 10
           - "'vm.swappiness=10' in persistent_swappiness.stdout_lines"
+
+    - name: Check that the backup timer is enabled and active
+      ansible.builtin.systemd_service:
+        name: ansible-local-backup.timer
+      register: backup_timer_status
+
+    - name: Require an active backup schedule at boot
+      ansible.builtin.assert:
+        that:
+          - backup_timer_status.status.ActiveState == 'active'
+          - backup_timer_status.status.UnitFileState == 'enabled'
+
+    - name: Create a test archive on the disposable machine
+      ansible.builtin.command: /usr/local/sbin/ansible-local-backup
+      register: molecule_archive
+      changed_when: molecule_archive.rc == 0
+
+    - name: Inspect archive permissions
+      ansible.builtin.stat:
+        path: "{{ molecule_archive.stdout }}"
+      register: molecule_archive_info
+
+    - name: Require a private root-owned archive
+      ansible.builtin.assert:
+        that:
+          - molecule_archive_info.stat.mode == '0600'
+          - molecule_archive_info.stat.uid == 0
+
+    - name: Compare restored bytes with the source without replacing system files
+      ansible.builtin.shell: |
+        set -o pipefail
+        tar -xOzf {{ molecule_archive.stdout | quote }} etc/hosts | cmp - /etc/hosts
+      args:
+        executable: /bin/bash
+      changed_when: false

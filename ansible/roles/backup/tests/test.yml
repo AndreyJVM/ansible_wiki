@@ -4,7 +4,7 @@
   connection: local
   become: true
   vars:
-    backup_test_workspace: "/tmp/ansible-backup-role-test-{{ ansible_date_time.epoch }}"
+    backup_test_workspace: "/tmp/ansible-backup-role-test-{{ ansible_facts.date_time.epoch }}"
     backup_test_source: "{{ backup_test_workspace }}/source"
     backup_source_paths:
       - "{{ backup_test_source }}"

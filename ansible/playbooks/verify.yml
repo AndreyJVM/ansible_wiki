@@ -1,0 +1,53 @@
+---
+- name: Verify the managed Linux application stack
+  hosts: infrastructure
+  become: true
+  tasks:
+    - name: Inspect the Docker daemon
+      ansible.builtin.command: docker info
+      changed_when: false
+
+    - name: Check the Compose plugin
+      ansible.builtin.command: docker compose version
+      changed_when: false
+
+    - name: Get enabled service states
+      ansible.builtin.service_facts:
+
+    - name: Check active daemons
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.services[item].state == 'running'
+          - ansible_facts.services[item].status == 'enabled'
+      loop:
+        - chrony.service
+        - docker.service
+        - nginx.service
+
+    - name: Read the managed virtual host
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ nginx_site_listen_port }}/"
+        headers:
+          Host: "{{ nginx_site_server_name }}"
+        return_content: true
+        use_proxy: false
+      register: site_response
+      retries: 5
+      delay: 2
+      until: site_response.status == 200
+
+    - name: Check the expected site content
+      ansible.builtin.assert:
+        that:
+          - site_response.content == nginx_site_content
+
+    - name: Check the backup timer
+      ansible.builtin.systemd_service:
+        name: ansible-local-backup.timer
+      register: backup_timer_status
+
+    - name: Require an active backup schedule at boot
+      ansible.builtin.assert:
+        that:
+          - backup_timer_status.status.ActiveState == 'active'
+          - backup_timer_status.status.UnitFileState == 'enabled'

@@ -14,3 +14,8 @@ __pycache__/
 
 .idea
 skills/*
+/ansible/inventory/production.yml
+/ansible/inventories/*/hosts.yml
+/ansible/inventories/*/group_vars/*/local.yml
+/vagrant/zip/
+.ansible/

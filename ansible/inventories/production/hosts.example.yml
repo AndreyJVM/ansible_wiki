@@ -1,0 +1,8 @@
+---
+all:
+  children:
+    infrastructure:
+      hosts:
+        production01:
+          ansible_host: 198.51.100.10
+          ansible_user: ubuntu

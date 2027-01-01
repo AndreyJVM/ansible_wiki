@@ -2,9 +2,9 @@
 - name: Validate Linux baseline platform
   ansible.builtin.assert:
     that:
-      - ansible_distribution in ['Debian', 'Ubuntu', 'Rocky']
-      - ansible_os_family in linux_baseline_chrony_service_names
-      - ansible_os_family in linux_baseline_chrony_config_paths
+      - ansible_facts.distribution in ['Debian', 'Ubuntu', 'Rocky']
+      - ansible_facts.os_family in linux_baseline_chrony_service_names
+      - ansible_facts.os_family in linux_baseline_chrony_config_paths
     fail_msg: This role supports Debian, Ubuntu and Rocky Linux.
 
 - name: Install Linux baseline packages
@@ -18,7 +18,7 @@
 
 - name: Configure chrony NTP servers
   ansible.builtin.lineinfile:
-    path: "{{ linux_baseline_chrony_config_paths[ansible_os_family] }}"
+    path: "{{ linux_baseline_chrony_config_paths[ansible_facts.os_family] }}"
     regexp: "^(server|pool) {{ item | regex_escape }}\\s"
     line: "pool {{ item }} iburst"
     state: present
@@ -27,6 +27,6 @@
 
 - name: Ensure chrony service is enabled and running
   ansible.builtin.service:
-    name: "{{ linux_baseline_chrony_service_names[ansible_os_family] }}"
+    name: "{{ linux_baseline_chrony_service_names[ansible_facts.os_family] }}"
     state: started
     enabled: true

@@ -136,10 +136,11 @@ vagrant --version
 ```shell
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install ansible-core molecule "molecule-plugins[vagrant]"
+python -m pip install -r ../.github/requirements-molecule.txt
+bash ../scripts/install-collections.sh
 ```
 
-Запустите тест из каталога `freeipa/`. Molecule создаст временную Rocky Linux 9 VM, применит baseline, проверит его состояние и удалит VM:
+Запустите тест из каталога `freeipa/`. Molecule создаст временную Rocky Linux 9 VM, применит baseline и роль backup, повторит настройку для проверки идемпотентности и удалит VM. Verify проверяет таймер, права архива и восстановление содержимого /etc/hosts без записи поверх системных файлов. Сервер FreeIPA целиком в этом сценарии не устанавливается.
 
 ```shell
 export ANSIBLE_ROLES_PATH="$PWD/../ansible/roles"

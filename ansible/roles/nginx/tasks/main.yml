@@ -2,8 +2,8 @@
 - name: Validate Nginx role platform and site settings
   ansible.builtin.assert:
     that:
-      - ansible_os_family == 'Debian'
-      - ansible_distribution in ['Debian', 'Ubuntu']
+      - ansible_facts.os_family == 'Debian'
+      - ansible_facts.distribution in ['Debian', 'Ubuntu']
       - nginx_site_listen_port | int >= 1
       - nginx_site_listen_port | int <= 65535
       - nginx_site_server_name is match('^[A-Za-z0-9._*-]+$')

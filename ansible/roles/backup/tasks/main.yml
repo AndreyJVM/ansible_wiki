@@ -15,7 +15,7 @@
 - name: Validate systemd availability when scheduling is enabled
   ansible.builtin.assert:
     that:
-      - ansible_service_mgr == 'systemd'
+      - ansible_facts.service_mgr == 'systemd'
     fail_msg: The backup timer requires systemd on the target.
   when: backup_timer_enabled
 
