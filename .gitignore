@@ -9,6 +9,8 @@ freeipa/group_vars/vault.yml
 __pycache__/
 *.pyc
 .vault_pass
+/ansible/inventory/test-vps.yml
+/ansible/.venv/
 
 .idea
 skills/*

@@ -1,0 +1,6 @@
+---
+- name: Configure baseline on test VPS
+  hosts: test_vps
+  become: true
+  roles:
+    - linux_baseline
